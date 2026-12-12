@@ -14,7 +14,7 @@ This tool was built to support academic research on social-media text — specif
 - 💬 **Comments + threaded replies** — parent comments and all of their nested replies
 - 📊 **Three export formats** — CSV (Excel-ready), JSON (nested structure), and plain TXT
 - 🛡️ **Rate limiting & retries** — configurable delay between requests and automatic backoff when Instagram returns HTTP 429
-- 🔐 **Session-based auth** — uses your own `sessionid` cookie, kept in a local `.env` file (never committed)
+- 🔐 **Session-based auth** — uses your own full browser `Cookie` header (a lone `sessionid` is often rejected by Instagram), kept in a local `.env` file (never committed)
 - ⚙️ **Flexible CLI** — limit comment count, skip replies, choose the output folder
 
 ## Requirements
@@ -30,18 +30,22 @@ cd instagram-comment-scraper
 pip install -r requirements.txt
 ```
 
-## Setup: getting your sessionid
+## Setup: getting your Cookie header (recommended)
+
+Instagram often rejects a lone `sessionid`, so use the full `Cookie` header:
 
 1. Log in to [instagram.com](https://www.instagram.com) in your browser.
-2. Open DevTools (`F12`) → **Application** → **Cookies** → `https://www.instagram.com`.
-3. Copy the value of the **`sessionid`** cookie.
+2. Open DevTools (`F12`) → **Network**, tick **Disable cache**, and refresh the page.
+3. Click an **xhr/fetch** request to `instagram.com`, open **Headers → Request Headers**, and copy the whole value of the **`cookie:`** line (it contains `mid`, `csrftoken`, `ds_user_id`, `sessionid`, …).
 4. Create a `.env` file in this folder (copy `.env.example`) and paste it:
 
 ```env
-SESSIONID=your_sessionid_here
+IG_COOKIE=mid=...; csrftoken=...; ds_user_id=...; sessionid=...
 ```
 
-> ⚠️ Treat your `sessionid` like a password. Never share it, screenshot it, or commit it to Git. The included `.gitignore` already excludes `.env`.
+A lone sessionid still works as a fallback (`SESSIONID=...` in `.env`, or `--sessionid`), but expect Instagram to reject it in many cases.
+
+> ⚠️ Treat the Cookie header like a password. Never share it, screenshot a terminal or DevTools panel that shows it, or commit it to Git. The included `.gitignore` already excludes `.env`.
 
 ## Usage
 
@@ -60,7 +64,8 @@ python main.py "https://www.instagram.com/p/XXXXXXXXXXX/" --no-replies --max-com
 
 | Option | Description | Default |
 | --- | --- | --- |
-| `--sessionid` | Instagram sessionid cookie | from `.env` |
+| `--cookie` | Full Cookie header from your browser (recommended) | `IG_COOKIE` from `.env` |
+| `--sessionid` | Instagram sessionid cookie (fallback) | `SESSIONID` from `.env` |
 | `--delay` | Seconds between requests | `1.5` |
 | `--max-comments` | Stop after N parent comments | no limit |
 | `--no-replies` | Skip threaded replies | off |
