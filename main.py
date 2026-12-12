@@ -165,6 +165,34 @@ def parse_cookie_header(header: str) -> dict[str, str]:
     return cookies
 
 
+
+# Individual cookie values copied one-by-one from DevTools > Application >
+# Storage > Cookies. Map: .env variable -> Instagram cookie name.
+_INDIVIDUAL_COOKIE_ENV = {
+    "SESSIONID": "sessionid",
+    "CSRFTOKEN": "csrftoken",
+    "DS_USER_ID": "ds_user_id",
+    "MID": "mid",
+    "IG_DID": "ig_did",
+    "DATR": "datr",
+}
+
+
+def cookie_header_from_env() -> str:
+    """Build a Cookie header from individual values in the environment.
+
+    Lets users copy each cookie separately from the browser's Application
+    tab instead of copying the whole Cookie header from the Network tab.
+    Placeholder values from .env.example are ignored.
+    """
+    parts = []
+    for env_name, cookie_name in _INDIVIDUAL_COOKIE_ENV.items():
+        value = os.getenv(env_name, "").strip()
+        if value and "..." not in value and not value.startswith("your_"):
+            parts.append(f"{cookie_name}={value}")
+    return "; ".join(parts)
+
+
 class InstagramCommentScraper:
     """Collects comments and replies for a single Instagram post."""
 
@@ -182,9 +210,10 @@ class InstagramCommentScraper:
             cookies["sessionid"] = sessionid
         if "sessionid" not in cookies:
             raise ValueError(
-                "No Instagram session provided. Set IG_COOKIE in your .env "
-                "file to the full Cookie header from your browser "
-                "(recommended), or set SESSIONID / pass --sessionid."
+                "No Instagram session provided. Fill SESSIONID (and "
+                "ideally CSRFTOKEN, DS_USER_ID, MID) in your .env file "
+                "from DevTools > Application > Cookies, or set IG_COOKIE "
+                "to the full Cookie header."
             )
         self.delay = delay
         self.max_retries = max_retries
@@ -462,8 +491,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = build_parser().parse_args(argv)
 
     try:
+        cookie_header = args.cookie or cookie_header_from_env()
         scraper = InstagramCommentScraper(
-            args.sessionid, cookie_header=args.cookie, delay=args.delay
+            args.sessionid, cookie_header=cookie_header, delay=args.delay
         )
         shortcode, comments = scraper.scrape(
             args.url,

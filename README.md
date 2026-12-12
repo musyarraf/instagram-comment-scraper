@@ -14,7 +14,7 @@ This tool was built to support academic research on social-media text — specif
 - 💬 **Comments + threaded replies** — parent comments and all of their nested replies
 - 📊 **Three export formats** — CSV (Excel-ready), JSON (nested structure), and plain TXT
 - 🛡️ **Rate limiting & retries** — configurable delay between requests and automatic backoff when Instagram returns HTTP 429
-- 🔐 **Session-based auth** — uses your own full browser `Cookie` header (a lone `sessionid` is often rejected by Instagram), kept in a local `.env` file (never committed)
+- 🔐 **Session-based auth** — copy cookie values one by one from DevTools → Application → Cookies into a local `.env` file (never committed); a lone `sessionid` is often rejected by Instagram
 - ⚙️ **Flexible CLI** — limit comment count, skip replies, choose the output folder
 
 ## Requirements
@@ -30,22 +30,41 @@ cd instagram-comment-scraper
 pip install -r requirements.txt
 ```
 
-## Setup: getting your Cookie header (recommended)
+## Setup: ambil cookie dari tab Application (cara paling mudah)
 
-Instagram often rejects a lone `sessionid`, so use the full `Cookie` header:
+Instagram sering menolak `sessionid` sendirian, jadi kita pakai beberapa cookie sekaligus. Ambilnya dari tab **Application** — tidak perlu tab Network.
 
-1. Log in to [instagram.com](https://www.instagram.com) in your browser.
-2. Open DevTools (`F12`) → **Network**, tick **Disable cache**, and refresh the page.
-3. Click an **xhr/fetch** request to `instagram.com`, open **Headers → Request Headers**, and copy the whole value of the **`cookie:`** line (it contains `mid`, `csrftoken`, `ds_user_id`, `sessionid`, …).
-4. Create a `.env` file in this folder (copy `.env.example`) and paste it:
+1. Login ke [instagram.com](https://www.instagram.com) di Chrome.
+2. Tekan **F12** untuk membuka DevTools, lalu klik tab **Application**.
+3. Di menu sebelah kiri, buka **Storage → Cookies → https://www.instagram.com**.
+4. Muncul tabel **Name | Value**. Cari baris-baris ini, lalu copy **Value**-nya satu per satu (klik dua kali di sel Value, lalu Ctrl+C):
+   - `sessionid` — **wajib**
+   - `csrftoken` — **wajib**
+   - `ds_user_id` — **wajib**
+   - `mid` — **wajib**
+   - `ig_did` dan `datr` — isi kalau ada
+5. Di folder scraper ini, buat file `.env` (copy dari `.env.example`):
+
+   Di Windows (cmd): `copy .env.example .env`, lalu buka dengan `notepad .env`.
+
+6. Paste tiap Value setelah tanda `=` di baris yang sesuai, contoh bentuknya:
 
 ```env
-IG_COOKIE=mid=...; csrftoken=...; ds_user_id=...; sessionid=...
+SESSIONID=isi_value_sessionid
+CSRFTOKEN=isi_value_csrftoken
+DS_USER_ID=isi_value_ds_user_id
+MID=isi_value_mid
+IG_DID=isi_value_ig_did
+DATR=isi_value_datr
 ```
 
-A lone sessionid still works as a fallback (`SESSIONID=...` in `.env`, or `--sessionid`), but expect Instagram to reject it in many cases.
+7. Simpan (**Ctrl+S**), tutup Notepad. Selesai — lanjut ke Usage di bawah.
 
-> ⚠️ Treat the Cookie header like a password. Never share it, screenshot a terminal or DevTools panel that shows it, or commit it to Git. The included `.gitignore` already excludes `.env`.
+> ⚠️ **Penting:** nilai cookie itu sama seperti kunci akun Instagram kamu. Jangan screenshot DevTools/terminal yang menampilkannya, jangan kirim ke siapa pun, dan jangan upload file `.env` ke GitHub. Setelah selesai scraping di komputer bersama, hapus file `.env` dan logout dari Instagram di browser komputer itu. Kalau cookie sempat terlihat orang lain, segera logout dari Instagram untuk mematikannya, lalu login lagi dan copy cookie yang baru.
+
+### Cara alternatif: tab Network
+
+Kalau kamu paham tab Network, seluruh header Cookie bisa dipaste sekaligus dalam satu baris `IG_COOKIE=...` di `.env` (F12 → Network → centang **Disable cache** → refresh → klik request **xhr/fetch** → Headers → Request Headers → copy baris `cookie:`). Kalau `IG_COOKIE` terisi, baris-baris satuan di atas boleh dikosongkan.
 
 ## Usage
 
@@ -64,7 +83,7 @@ python main.py "https://www.instagram.com/p/XXXXXXXXXXX/" --no-replies --max-com
 
 | Option | Description | Default |
 | --- | --- | --- |
-| `--cookie` | Full Cookie header from your browser (recommended) | `IG_COOKIE` from `.env` |
+| `--cookie` | Full Cookie header from your browser (alternative) | `IG_COOKIE`, or individual `SESSIONID`/`CSRFTOKEN`/`DS_USER_ID`/`MID` values from `.env` |
 | `--sessionid` | Instagram sessionid cookie (fallback) | `SESSIONID` from `.env` |
 | `--delay` | Seconds between requests | `1.5` |
 | `--max-comments` | Stop after N parent comments | no limit |
