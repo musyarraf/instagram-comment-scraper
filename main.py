@@ -217,10 +217,16 @@ class InstagramCommentScraper:
                 try:
                     return response.json()
                 except ValueError:
+                    final_path = response.url.split("instagram.com", 1)[-1]
+                    content_type = response.headers.get("content-type", "?")
                     raise RuntimeError(
-                        "Instagram returned a non-JSON response. Your "
-                        "sessionid may be expired — log in again in your "
-                        "browser and copy a fresh one."
+                        "Instagram returned a non-JSON response "
+                        f"(final URL path: {final_path}, "
+                        f"content-type: {content_type}). This usually "
+                        "means the cookie is expired/incomplete or "
+                        "Instagram served a login/checkpoint page — log "
+                        "in again in your browser and copy a fresh, "
+                        "complete Cookie header."
                     ) from None
 
             if response.status_code in (401, 403):
