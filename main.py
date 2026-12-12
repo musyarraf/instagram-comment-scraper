@@ -175,6 +175,12 @@ _INDIVIDUAL_COOKIE_ENV = {
     "MID": "mid",
     "IG_DID": "ig_did",
     "DATR": "datr",
+    "IG_NRCB": "ig_nrcb",
+    "PS_L": "ps_l",
+    "PS_N": "ps_n",
+    "WD": "wd",
+    "RUR": "rur",
+    "DPR": "dpr",
 }
 
 
@@ -224,6 +230,8 @@ class InstagramCommentScraper:
             {
                 "User-Agent": USER_AGENT,
                 "x-ig-app-id": IG_APP_ID,
+                "x-asbd-id": "129477",
+                "x-ig-www-claim": "0",
                 "x-requested-with": "XMLHttpRequest",
                 "Accept": "*/*",
                 "Accept-Language": "en-US,en;q=0.9",
