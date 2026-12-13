@@ -68,6 +68,25 @@ Kalau kamu paham tab Network, seluruh header Cookie bisa dipaste sekaligus dalam
 
 ## Usage
 
+### Cara 1: Mode interaktif (paling mudah) ⭐
+
+Cukup jalankan tanpa argumen apa pun:
+
+```bash
+python main.py
+```
+
+Program akan memandu kamu langkah demi langkah dalam Bahasa Indonesia:
+
+1. **Pertama kali saja:** diminta paste cookie dari tab Application (lihat Setup di atas). Nilai yang ditempel **tidak terlihat di layar**, lalu tersimpan otomatis ke `.env` — lain kali tidak perlu isi lagi.
+2. Masukkan **URL postingan/Reel** saat diminta.
+3. Pilih **kecepatan** (Enter = Normal, aman).
+4. Komentar dan balasan diambil otomatis, hasil tersimpan di folder `download_comments/`.
+
+Di Windows, kamu juga bisa **klik dua kali file `run.bat`** — kebutuhan terinstall otomatis dan mode interaktif langsung jalan, tanpa mengetik perintah apa pun.
+
+### Cara 2: Langsung dengan argumen URL
+
 ```bash
 # Scrape a Reel (comments + replies)
 python main.py "https://www.instagram.com/reel/XXXXXXXXXXX/"

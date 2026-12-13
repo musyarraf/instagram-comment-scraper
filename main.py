@@ -13,6 +13,7 @@ Author : M. Fais Musyarraf
 License: MIT
 
 Usage:
+    python main.py            (mode interaktif, paling mudah)
     python main.py "https://www.instagram.com/reel/XXXXXXXXXXX/"
     python main.py "https://www.instagram.com/p/XXXXXXXXXXX/" --delay 2
     python main.py <url> --no-replies --max-comments 500
@@ -30,6 +31,7 @@ Authentication:
 from __future__ import annotations
 
 import argparse
+import getpass
 import csv
 import json
 import os
@@ -444,6 +446,99 @@ def export_all(shortcode: str, comments: list[Comment], out_dir: Path) -> Path:
     return target
 
 
+
+# --------------------------------------------------------------------------- #
+# Mode interaktif (paling mudah)
+# --------------------------------------------------------------------------- #
+
+_REQUIRED_COOKIES = ["SESSIONID", "CSRFTOKEN", "DS_USER_ID", "MID"]
+_OPTIONAL_COOKIES = ["IG_DID", "DATR", "IG_NRCB", "PS_L", "PS_N", "WD", "RUR", "DPR"]
+
+
+def _env_value_ok(name: str) -> bool:
+    value = os.getenv(name, "").strip()
+    return bool(value) and "..." not in value and not value.startswith("your_")
+
+
+def _save_env(values: dict[str, str]) -> None:
+    lines = [
+        "# File ini berisi cookie Instagram kamu. JANGAN dibagikan,",
+        "# jangan di-screenshot, jangan di-upload ke GitHub.",
+    ]
+    for name in _REQUIRED_COOKIES + _OPTIONAL_COOKIES:
+        lines.append(f"{name}={values.get(name, '')}")
+    Path(".env").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def setup_cookie_interaktif() -> None:
+    """Panduan isi cookie dari tab Application, disimpan ke .env.
+
+    Nilai yang ditempel tidak ditampilkan di layar (getpass), jadi aman
+    dari screenshot terminal.
+    """
+    print()
+    print("=== Setup cookie Instagram (sekali saja) ===")
+    print("1. Login instagram.com di Chrome.")
+    print("2. Tekan F12, klik tab Application.")
+    print("3. Menu kiri: Storage > Cookies > https://www.instagram.com")
+    print("4. Copy Value dari baris yang diminta, lalu paste di sini.")
+    print("   (Nilai yang kamu paste TIDAK akan terlihat di layar.)")
+    print()
+    values: dict[str, str] = {}
+    labels = {
+        "SESSIONID": "sessionid (wajib)",
+        "CSRFTOKEN": "csrftoken (wajib)",
+        "DS_USER_ID": "ds_user_id (wajib)",
+        "MID": "mid (wajib)",
+        "IG_DID": "ig_did (boleh kosong, tekan Enter)",
+        "DATR": "datr (boleh kosong, tekan Enter)",
+        "IG_NRCB": "ig_nrcb (boleh kosong, tekan Enter)",
+        "PS_L": "ps_l (boleh kosong, tekan Enter)",
+        "PS_N": "ps_n (boleh kosong, tekan Enter)",
+        "WD": "wd (boleh kosong, tekan Enter)",
+        "RUR": "rur (boleh kosong, tekan Enter)",
+        "DPR": "dpr (boleh kosong, tekan Enter)",
+    }
+    for name in _REQUIRED_COOKIES + _OPTIONAL_COOKIES:
+        while True:
+            value = getpass.getpass(f"Paste Value {labels[name]}: ").strip()
+            if value or name in _OPTIONAL_COOKIES:
+                values[name] = value
+                os.environ[name] = value
+                break
+            print("  Ini wajib diisi, coba lagi.")
+    _save_env(values)
+    print()
+    print("Cookie tersimpan di file .env. Lain kali tidak perlu isi lagi.")
+    print("Ingat: jangan screenshot file .env, dan hapus file itu")
+    print("setelah selesai scraping di komputer bersama.")
+
+
+def mode_interaktif(args: argparse.Namespace) -> None:
+    """Tanya URL dan kecepatan, setup cookie bila belum ada."""
+    print("=" * 56)
+    print("  Instagram Comment Scraper — Mode Interaktif")
+    print("=" * 56)
+    if not all(_env_value_ok(name) for name in _REQUIRED_COOKIES):
+        setup_cookie_interaktif()
+    else:
+        print("Cookie ditemukan di .env, memakai sesi yang tersimpan.")
+    print()
+    while True:
+        url = input("Masukkan URL postingan/Reel Instagram: ").strip()
+        if "instagram.com" in url:
+            args.url = url
+            break
+        print("  URL tidak valid, harus dari instagram.com. Coba lagi.")
+    pilihan = input(
+        "Kecepatan: [1] Normal (aman)  [2] Lambat (paling aman)  "
+        "[3] Cepat — pilih 1/2/3, Enter = 1: "
+    ).strip()
+    args.delay = {"2": 3.0, "3": 0.8}.get(pilihan, 1.5)
+    print()
+    print("Mulai mengambil komentar, tunggu sebentar...")
+
+
 # --------------------------------------------------------------------------- #
 # CLI
 # --------------------------------------------------------------------------- #
@@ -456,7 +551,12 @@ def build_parser() -> argparse.ArgumentParser:
             "post or Reel and export them to CSV, JSON, and TXT."
         )
     )
-    parser.add_argument("url", help="Instagram post/Reel URL")
+    parser.add_argument(
+        "url",
+        nargs="?",
+        default=None,
+        help="Instagram post/Reel URL (kosongkan untuk mode interaktif)",
+    )
     parser.add_argument(
         "--cookie",
         default=os.getenv("IG_COOKIE", ""),
@@ -497,6 +597,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[list[str]] = None) -> int:
     args = build_parser().parse_args(argv)
+
+    if not args.url:
+        try:
+            mode_interaktif(args)
+        except (EOFError, KeyboardInterrupt):
+            print("\nDibatalkan.")
+            return 1
 
     try:
         cookie_header = args.cookie or cookie_header_from_env()
